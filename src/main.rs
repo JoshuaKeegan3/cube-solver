@@ -30,11 +30,11 @@ type Cycle4 = [usize; 4];
 const MOVES: [[Cycle4; 5]; 6] = [
     // U CW
     [
-        [0, 2, 8, 6],
-        [1, 5, 7, 3],
-        [18, 9, 45, 36],
-        [19, 10, 46, 37],
-        [20, 11, 47, 38],
+        [0, 2, 8, 6],     // U face corners (top-left → top-right → bot-right → bot-left)
+        [1, 5, 7, 3],     // U face edges   (top → right → bot → left)
+        [18, 9, 45, 36],  // adjacent row 1: F[0] → R[0] → B[0] → L[0]
+        [19, 10, 46, 37], // adjacent row 2
+        [20, 11, 47, 38], // adjacent row 3
     ],
     // R CW
     [
@@ -247,6 +247,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut animation: Option<Animation> = None;
     let mut fps_last = Instant::now();
     let mut fps_frames: u32 = 0;
+    let mut last_cursor: Option<(f32, f32)> = None;
 
     engine.update_loop(move |engine| {
         // --- FPS counter (printed every second) ---
@@ -276,6 +277,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if down {
             phi -= 0.03;
         }
+
+        if engine.simple_input.mouse_held(MouseButton::Left) {
+            if let Some((cx, cy)) = engine.simple_input.cursor() {
+                if let Some((lx, ly)) = last_cursor {
+                    theta += (cx - lx) * 0.005;
+                    phi -= (cy - ly) * 0.005;
+                }
+                last_cursor = Some((cx, cy));
+            }
+        } else {
+            last_cursor = None;
+        }
+
         phi = phi.clamp(-1.4, 1.4);
 
         let cam_x = camera_dist * theta.sin() * phi.cos();
